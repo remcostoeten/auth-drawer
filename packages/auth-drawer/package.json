@@ -1,6 +1,6 @@
 {
   "name": "@remcostoeten/auth-drawer",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Auth drawer and modal for React and SolidJS with OAuth, triggers, motion, a framework-free core and typed provider adapters.",
   "license": "MIT",
   "author": "Remco Stoeten",
