@@ -57,6 +57,7 @@ export type AuthFieldCopy = {
 };
 
 export type AuthFieldsCopy = {
+  name?: AuthFieldCopy;
   email?: AuthFieldCopy;
   password?: AuthFieldCopy;
   confirmPassword?: AuthFieldCopy;
@@ -82,6 +83,7 @@ export type AuthForgotPasswordCopy = {
   label?: string;
   loading?: string;
   successNotice?: string;
+  resetNotice?: string;
 };
 
 export type AuthRememberMeCopy = {
@@ -104,6 +106,7 @@ export type AuthPasswordToggleCopy = {
 };
 
 export type AuthValidationCopy = {
+  nameRequired?: string;
   emailRequired?: string;
   passwordRequired?: string;
   confirmRequired?: string;
@@ -134,6 +137,7 @@ export type ResolvedAuthFormCopy = Required<AuthFormCopy>;
 export type ResolvedAuthMagicLinkCopy = Required<AuthMagicLinkCopy>;
 export type ResolvedAuthFieldCopy = Required<AuthFieldCopy>;
 export type ResolvedAuthFieldsCopy = {
+  name: ResolvedAuthFieldCopy;
   email: ResolvedAuthFieldCopy;
   password: ResolvedAuthFieldCopy;
   confirmPassword: ResolvedAuthFieldCopy;
@@ -182,6 +186,14 @@ const DEFAULT_ERROR_COPY: Record<AuthErrorCode, string> = {
   provider_unavailable: "This sign-in provider is unavailable.",
   oauth_cancelled: "Sign-in was cancelled.",
   popup_blocked: "Allow popups and try again.",
+  invalid_code: "This code or link is not valid.",
+  expired: "This code or link has expired. Request a new one.",
+  account_disabled: "This account is disabled.",
+  access_denied: "You do not have access. Ask the owner of this site.",
+  signup_disabled: "Creating an account is not possible right now.",
+  account_exists_with_other_method: "This email already uses another sign-in method.",
+  captcha_failed: "The verification failed. Try again.",
+  password_compromised: "This password appeared in a data breach. Choose another one.",
   rate_limited: "Too many attempts. Wait a moment and try again.",
   network_error: "Could not connect. Check your connection and try again.",
   server_error: "The auth service is unavailable. Try again shortly.",
@@ -203,14 +215,14 @@ export const DEFAULT_LEGAL_FOOTER_SEGMENTS: AuthFooterSegment[] = [
 export const DEFAULT_COPY: ResolvedAuthCopyConfig = {
   login: {
     title: "Welcome back",
-    subtitle: "Sign in to sync your notes anywhere while keeping local-first saves intact",
+    subtitle: "Sign in to your account to continue.",
     submit: "Sign in",
     switchPrompt: "Don't have an account?",
     switchAction: "Register",
   },
   register: {
     title: "Create your account",
-    subtitle: "Create an account to back up and sync your notes across devices",
+    subtitle: "Create an account to get started.",
     submit: "Create account",
     switchPrompt: "Already have an account?",
     switchAction: "Sign in",
@@ -236,6 +248,7 @@ export const DEFAULT_COPY: ResolvedAuthCopyConfig = {
     useAnotherEmail: "Use a different email",
   },
   fields: {
+    name: { label: "Name", placeholder: "Name" },
     email: { label: "Email", placeholder: "Email" },
     password: { label: "Password", placeholder: "Password" },
     confirmPassword: {
@@ -266,6 +279,7 @@ export const DEFAULT_COPY: ResolvedAuthCopyConfig = {
     label: "Forgot password?",
     loading: "Sending...",
     successNotice: "If an account exists, password reset instructions were sent.",
+    resetNotice: "Your password has been reset successfully. Please sign in.",
   },
   rememberMe: {
     label: "Remember me",
@@ -282,6 +296,7 @@ export const DEFAULT_COPY: ResolvedAuthCopyConfig = {
     ariaLabel: "Close sign in dialog",
   },
   validation: {
+    nameRequired: "Enter your name.",
     emailRequired: "Enter your email address.",
     passwordRequired: "Enter your password.",
     confirmRequired: "Confirm your password.",
@@ -325,6 +340,7 @@ export function resolveCopyGroup(config?: {
     resetPassword: { ...defaults.resetPassword, ...copy.resetPassword },
     magicLink: { ...defaults.magicLink, ...copy.magicLink },
     fields: {
+      name: { ...defaults.fields.name, ...copy.fields?.name },
       email: { ...defaults.fields.email, ...copy.fields?.email },
       password: { ...defaults.fields.password, ...copy.fields?.password },
       confirmPassword: {

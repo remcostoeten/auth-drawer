@@ -27,7 +27,7 @@ All peer dependencies are optional. Install the ones your entry point needs:
 
 | Entry point | Peer dependencies                                         |
 | ----------- | --------------------------------------------------------- |
-| `/react`    | `react`, `react-dom`, `framer-motion`, `lucide-react`     |
+| `/react`    | `react`, `react-dom`, `motion`, `lucide-react`            |
 | `/solid`    | `solid-js` ^1.9 (no animation library, motion is CSS)     |
 | `/core`     | none                                                      |
 
@@ -88,8 +88,7 @@ export function App() {
 }
 ```
 
-Add `<div id="auth-drawer-portal" />` to your root HTML so the drawer portals above the page. Without it the drawer
-renders inline. Dark mode follows a `dark` class on an ancestor, as in React. The `/solid` entry stamps its own
+The drawer creates `#auth-drawer-portal` at the end of `<body>` when the page has none. Dark mode follows a `dark` class on an ancestor, as in React. The `/solid` entry stamps its own
 stylesheet import, so the explicit `styles.css` import is only needed when your bundler drops side-effect imports.
 
 `useAuth()` returns accessors and actions. It throws outside an `AuthProvider`; `useOptionalAuth()` returns `undefined`
@@ -140,7 +139,7 @@ only.
 Differences from React:
 
 - Accessors instead of values from `useAuth()` and `useLastUsedMethod()`.
-- No `framer-motion`: the entry, exit and height transitions are CSS, and drag to dismiss uses pointer events.
+- No `motion`: the entry, exit and height transitions are CSS, and drag to dismiss uses pointer events.
 - `bindSolidSession` replaces the React adapters' `useSession` hook wrappers.
 
 ### Deprecated aliases
@@ -222,12 +221,161 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <AuthShell>{children}</AuthShell>
-        <div id="auth-drawer-portal" />
       </body>
     </html>
   );
 }
 ```
+
+## Better Auth with server actions
+
+When sign in, sign up and sign out have to run on the server, build the handlers once and wrap them
+in a `"use server"` file. Every result is serializable and errors already went through the Better
+Auth error map.
+
+```ts
+// features/auth/auth.actions.ts
+"use server";
+
+import { refresh } from "next/cache";
+import { headers } from "next/headers";
+import type { CredentialAuthInput } from "@remcostoeten/auth-drawer/core";
+import { createBetterAuthServerActions } from "@remcostoeten/auth-drawer/core/adapters/better-auth";
+import { auth } from "@/server/auth";
+
+const actions = createBetterAuthServerActions({
+  auth,
+  headers,
+  onSuccess: refresh,
+  providers: ["google"],
+});
+
+export async function signInAction(input: CredentialAuthInput) {
+  return actions.signIn(input);
+}
+
+export async function signUpAction(input: CredentialAuthInput & { name: string }) {
+  return actions.signUp(input);
+}
+
+export async function signOutAction() {
+  return actions.signOut();
+}
+
+export async function oauthAction(provider: string) {
+  return actions.signInWithOAuth(provider);
+}
+```
+
+```ts
+// features/auth/auth-adapter.ts
+import { createBetterAuthServerActionsAdapter } from "@remcostoeten/auth-drawer/react/adapters/better-auth";
+import { authClient } from "./auth-client";
+import { oauthAction, signInAction, signOutAction, signUpAction } from "./auth.actions";
+
+export const authAdapter = createBetterAuthServerActionsAdapter({
+  client: authClient,
+  providers: ["google"],
+  actions: {
+    signIn: signInAction,
+    signUp: signUpAction,
+    signOut: signOutAction,
+    signInWithOAuth: oauthAction,
+  },
+});
+```
+
+The adapter reads the session from `authClient.useSession` and refreshes it after each successful
+action. The OAuth action returns the provider URL and the adapter redirects to it.
+
+Server components that read the session after `refresh()` must use the cookies of the current
+request, not only `headers()`, or they still see the visitor as signed out right after signing in:
+
+```ts
+const requestHeaders = new Headers(await headers());
+requestHeaders.set("cookie", (await cookies()).toString());
+const session = await auth.api.getSession({ headers: requestHeaders });
+```
+
+## Error mapping
+
+Adapters turn backend errors into an `AuthUiError` with a `code` and a `target`. The `code` picks the
+text from `copy.errors`, the `target` picks where it shows: under the email or password field, above
+the form, or under the OAuth buttons. A message the adapter wrote itself is shown as is; the
+built-in English messages are replaced by your copy.
+
+Every built-in adapter matches backend codes exactly against an exported table:
+
+| Adapter | Table | Mapper |
+| --- | --- | --- |
+| Better Auth (core, all official plugins, passkey, OAuth `?error=` values) | `BETTER_AUTH_ERROR_MAP` | `mapBetterAuthError` |
+| Supabase | `SUPABASE_ERROR_MAP` | `mapSupabaseError` |
+| Firebase | `FIREBASE_ERROR_MAP` | `mapFirebaseError` |
+| Clerk | `CLERK_ERROR_MAP` | `mapClerkError` |
+| Auth.js / NextAuth | `NEXT_AUTH_ERROR_MAP` | `mapNextAuthError` |
+
+A few Better Auth examples:
+
+| Better Auth code | Drawer code | Shown at |
+| --- | --- | --- |
+| `INVALID_EMAIL_OR_PASSWORD` | `invalid_credentials` | form |
+| `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG` | `weak_password` | password |
+| `PASSWORD_COMPROMISED` | `password_compromised` | password |
+| `USER_ALREADY_EXISTS` | `email_taken` | email |
+| `ACCOUNT_ALREADY_LINKED_TO_DIFFERENT_USER` | `account_exists_with_other_method` | OAuth |
+| `INVALID_OTP`, `INVALID_CODE` | `invalid_code` | form |
+| `OTP_EXPIRED`, `TOKEN_EXPIRED` | `expired` | form |
+| `BANNED_USER` | `account_disabled` | form |
+| `SIGNUP_DISABLED` | `signup_disabled` | form |
+| `POPUP_BLOCKED` | `popup_blocked` | OAuth |
+
+Codes that are not in a table fall back on the HTTP status: 429 becomes `rate_limited`, 5xx
+becomes `server_error`, a failed fetch becomes `network_error`, anything else `unknown`. The
+backend's own message never reaches the form; it stays on `error.cause`.
+
+Add plugin codes or move an error with `errorMap`. Every adapter, `createBetterAuthServerActions`
+and every mapper accept it:
+
+```ts
+createBetterAuthServerActions({
+  auth,
+  headers,
+  errorMap: { ORGANIZATION_LIMIT_REACHED: { code: "access_denied", target: "form" } },
+});
+```
+
+For a backend without an adapter, build the same kind of mapper with `createErrorMapper`:
+
+```ts
+import { createErrorMapper } from "@remcostoeten/auth-drawer/core";
+
+const mapAcmeError = createErrorMapper({
+  defaults: {
+    BAD_LOGIN: { code: "invalid_credentials", target: "form" },
+    EMAIL_IN_USE: { code: "email_taken", target: "email" },
+  },
+  readCode: (error) => (error instanceof AcmeError ? error.code : undefined),
+});
+```
+
+## Translations
+
+`NL_COPY` holds Dutch text for every part of the drawer, errors included, and `NL_SUCCESS_MESSAGES`
+the Dutch success messages:
+
+```tsx
+import { AuthDrawer, NL_COPY, NL_SUCCESS_MESSAGES } from "@remcostoeten/auth-drawer/react";
+
+<AuthDrawer adapter={authAdapter} config={{ ui: { copy: NL_COPY, success: { messages: NL_SUCCESS_MESSAGES } } }} />;
+```
+
+For another language, pass your own `ui.copy`; every key is optional and falls back to English.
+
+## Portal
+
+The drawer renders into `#auth-drawer-portal`. When the page has no such element, the drawer adds
+one at the end of `<body>` and removes it when the last drawer unmounts. Render the element yourself
+only when it has to sit somewhere specific.
 
 ## Alternative (Passport cookie sessions on a separate API)
 
@@ -250,10 +398,8 @@ export const authAdapter = createPassportAdapter({
 
 Styles ship with the component import, no separate CSS file required.
 
-Add `<div id="auth-drawer-portal" />` near the root of your document so the drawer
-portals above page content and background scroll lock works correctly. Without it,
-the drawer still renders but falls back to inline placement (a dev console warning
-is logged).
+The drawer portals above page content through `#auth-drawer-portal`, which it
+creates at the end of `<body>` when the page has none.
 
 When `AuthDrawer` is rendered inside `AuthProvider`, `useAuth().openDrawer()` and
 `useAuth().closeDrawer()` control the drawer unless you pass explicit

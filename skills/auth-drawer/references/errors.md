@@ -37,6 +37,14 @@ type AuthErrorCode =
   | "provider_unavailable"
   | "oauth_cancelled"
   | "popup_blocked"
+  | "invalid_code"
+  | "expired"
+  | "account_disabled"
+  | "access_denied"
+  | "signup_disabled"
+  | "account_exists_with_other_method"
+  | "captcha_failed"
+  | "password_compromised"
   | "rate_limited"
   | "network_error"
   | "server_error"
@@ -97,9 +105,13 @@ const config: AuthConfig = {
 Prebuilt adapters already implement sensible mapping (e.g. Better Auth maps
 `INVALID_EMAIL_OR_PASSWORD` → `invalid_credentials`, `USER_ALREADY_EXISTS` →
 `email_taken`, `429`/`TOO_MANY_REQUESTS` → `rate_limited`, `5xx` →
-`server_error`). For custom adapters, returning failure results with
-`createAdapterError` is the simplest path; add `normalizeError` only if your code
-can throw.
+`server_error`). Each adapter exports its exact table
+(`BETTER_AUTH_ERROR_MAP`, `SUPABASE_ERROR_MAP`, `FIREBASE_ERROR_MAP`,
+`CLERK_ERROR_MAP`, `NEXT_AUTH_ERROR_MAP`) and takes an `errorMap` option for extra
+codes. For a custom backend, build a mapper with `createErrorMapper({ defaults,
+readCode })` from `/core`: match codes exactly, return only `{ code, target }`,
+and let `copy.errors` supply the text. Never copy the backend's message into the
+error. `createAdapterError` is fine for one-off failures.
 
 ## Lifecycle callbacks
 

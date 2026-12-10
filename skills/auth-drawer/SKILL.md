@@ -53,7 +53,7 @@ bun add @remcostoeten/auth-drawer
 ```
 
 Peer dependencies the host app must already have (install if missing):
-`react` (^18 || ^19), `react-dom`, `framer-motion` (^12), `lucide-react`. All peers
+`react` (^18 || ^19), `react-dom`, `motion` (>=12 <16), `lucide-react`. All peers
 are optional at the package level, so nothing warns when one is missing.
 
 **Entry points.** Import React code from `@remcostoeten/auth-drawer/react` and its
@@ -65,7 +65,7 @@ code against `/react`.
 **SolidJS.** For a Solid app use `@remcostoeten/auth-drawer/solid` instead. It
 takes the same config and props, `useAuth()` returns accessors (`auth.user()`),
 adapters come from `@remcostoeten/auth-drawer/solid/adapters/<name>`, and the only
-peer is `solid-js` ^1.9 (motion is CSS, there is no `framer-motion`). Clients that
+peer is `solid-js` ^1.9 (motion is CSS, there is no `motion`). Clients that
 expose their session only through a Solid accessor go through `bindSolidSession`.
 Everything else in this skill (adapter choice, config, triggers, errors) applies
 unchanged. The framework-free logic is available as `@remcostoeten/auth-drawer/core`.
@@ -160,6 +160,7 @@ app CSS. Do not document or invent a `cad-*` theme API.
 | Backend | Import | Factory |
 | :-- | :-- | :-- |
 | Better Auth | `.../react/adapters/better-auth` | `createBetterAuthAdapter({ client })` |
+| Better Auth via server actions | `.../react/adapters/better-auth` | `createBetterAuthServerActionsAdapter({ client, actions })`, actions from `createBetterAuthServerActions({ auth, headers, onSuccess })` |
 | Supabase | `.../react/adapters/supabase` | `createSupabaseAdapter({ supabase })` |
 | Clerk | `.../react/adapters/clerk` | `createClerkAdapter({ client })` |
 | NextAuth / Auth.js | `.../react/adapters/next-auth` | `createNextAuthAdapter({ client })` |
@@ -226,6 +227,12 @@ backend errors; for a custom adapter, return the `AuthUiError` object literal
 (the internal `createAdapterError` helper isn't publicly exported) or implement
 `normalizeError`. Error codes and the full shape are in **`references/errors.md`**.
 
+Map backend errors by exact code to `{ code, target }` and let the drawer pick the
+text from `copy.errors[code]`; do not pass the backend's English message on. For
+Better Auth use `mapBetterAuthError(error, overrides)` / `BETTER_AUTH_ERROR_MAP`
+instead of writing a mapping (Supabase, Firebase, Clerk and NextAuth have the same `*_ERROR_MAP` and `map*Error`; `createErrorMapper` for other backends), and `toSerializableAuthError` when the error leaves
+a server action. For Dutch text use `NL_COPY` and `NL_SUCCESS_MESSAGES`.
+
 ## Common gotchas
 
 - **Don't manually add the CSS import** unless you have a reason, styles come in
@@ -244,9 +251,8 @@ backend errors; for a custom adapter, return the `AuthUiError` object literal
   `{ data: null, isPending: false, error: null }` (this is what `createAdapter`
   defaults to).
 - **SSR / Next.js**, `AuthProvider`, `AuthDrawer`, and `useAuth` are client-side.
-  Put them in a `"use client"` boundary. Add `<div id="auth-drawer-portal" />` in
-  your root layout so the drawer portals above page content (without it, the drawer
-  still works but renders inline).
+  Put them in a `"use client"` boundary. The drawer creates `#auth-drawer-portal`
+  at the end of `<body>` when the layout has none.
 - **Success callbacks inside a provider**, drawer submissions already invoke
   `AuthProvider`'s `onSuccess`. Prefer provider-level (or `adapter.onSuccess`)
   handlers for redirects; `AuthDrawer`'s `onSuccess` is optional and stacks on top.

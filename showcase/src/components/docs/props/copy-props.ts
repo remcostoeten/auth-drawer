@@ -11,7 +11,7 @@ export const COPY_CONFIG_PROPS: PropDef[] = [
     name: "login.subtitle",
     type: "string",
     default:
-      '"Sign in to sync your notes anywhere while keeping local-first saves intact"',
+      '"Sign in to your account to continue."',
     description: "Supporting copy below the login heading.",
   },
   {
@@ -42,7 +42,7 @@ export const COPY_CONFIG_PROPS: PropDef[] = [
     name: "register.subtitle",
     type: "string",
     default:
-      '"Create an account to back up and sync your notes across devices"',
+      '"Create an account to get started."',
     description: "Supporting copy below the register heading.",
   },
   {

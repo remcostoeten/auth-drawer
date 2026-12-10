@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { cn } from "../lib/utils";
 import { DUR_PRESS, EASE_OUT } from "@remcostoeten/auth-drawer/core";

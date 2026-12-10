@@ -3,10 +3,30 @@
 All notable changes to `@remcostoeten/auth-drawer` are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.7.0
 
 ### Added
 
+- **Better Auth behind server actions.** `createBetterAuthServerActions({ auth, headers, onSuccess })`
+  builds sign in, sign up, sign out and OAuth handlers that call `auth.api` on the server and return
+  serializable results, so a `"use server"` file only wraps them. On the client,
+  `createBetterAuthServerActionsAdapter({ client, actions, providers })` calls those actions, reads
+  the session from `client.useSession` and refreshes it after every change. OAuth actions return the
+  provider URL and the adapter redirects to it.
+- **Better Auth error map.** `BETTER_AUTH_ERROR_MAP` maps every Better Auth core error code to a
+  drawer error code and field. `mapBetterAuthError(error, overrides)` reads both client errors and
+  server `APIError`s, and `errorMap` on both adapters and on the server actions adds plugin codes or
+  replaces defaults. `toSerializableAuthError` strips `cause` for server action results.
+- **Exact error tables for every adapter.** `SUPABASE_ERROR_MAP`, `FIREBASE_ERROR_MAP`,
+  `CLERK_ERROR_MAP` and `NEXT_AUTH_ERROR_MAP` next to `BETTER_AUTH_ERROR_MAP`, which now also covers
+  the official Better Auth plugins, passkey and OAuth callback `?error=` values. Every adapter takes an
+  `errorMap` option, and `createErrorMapper` builds the same kind of mapper for any other backend.
+- **New error codes.** `invalid_code`, `expired`, `account_disabled`, `access_denied`,
+  `signup_disabled`, `account_exists_with_other_method`, `captcha_failed` and `password_compromised`,
+  with English and Dutch copy.
+- **Dutch copy.** `NL_COPY` translates every text in the drawer, including all error messages.
+- **Automatic portal.** `AuthDrawer` creates `#auth-drawer-portal` at the end of `<body>` when the
+  page has none, and removes it again on unmount. `acquirePortal()` is exported from `/core`.
 - **SolidJS support.** `@remcostoeten/auth-drawer/solid` renders the same drawer
   and modal for SolidJS: `AuthDrawer`, `AuthProvider`, `useAuth` and
   `useOptionalAuth` (accessors), `createScrollOpenTrigger`, `useLastUsedMethod`
@@ -28,6 +48,18 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ### Changed
 
+- **`motion` instead of `framer-motion`.** The React entry imports from `motion/react` and the peer
+  dependency is `motion` `>=12 <16`. Replace `framer-motion` with `motion` in your app.
+- **Exact Better Auth error matching.** Codes are matched exactly instead of by substring, so
+  `PASSWORD_TOO_SHORT` and `PASSWORD_TOO_LONG` now show the password error instead of "Something went
+  wrong", `INVALID_PASSWORD` is a wrong password instead of a weak one, and Better Auth's English
+  message no longer replaces the drawer copy.
+- **Backend messages stay out of the form.** `createAdapterError` and `normalizeAuthError` no longer
+  copy the backend's message (such as "Firebase: Error (auth/user-disabled).") into the error; the
+  text comes from `copy.errors` and the raw error stays on `cause`.
+- **Exact matching in the Supabase, Firebase, Clerk and NextAuth adapters.** They matched substrings
+  before, so for example any Clerk code containing "password" became a weak password.
+- **Neutral default subtitles.** The login and register subtitles no longer mention syncing notes.
 - **One package.** The core and the Solid renderer ship inside
   `@remcostoeten/auth-drawer` rather than as separate packages. The React and
   Solid builds import the core through `@remcostoeten/auth-drawer/core`, so both

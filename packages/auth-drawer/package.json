@@ -324,7 +324,7 @@
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
-    "framer-motion": "^12.0.0",
+    "motion": ">=12.0.0 <16",
     "lucide-react": ">=0.400.0 <2",
     "solid-js": "^1.9.0"
   },
@@ -335,7 +335,7 @@
     "react-dom": {
       "optional": true
     },
-    "framer-motion": {
+    "motion": {
       "optional": true
     },
     "lucide-react": {
@@ -356,7 +356,7 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react-swc": "^3.11.0",
-    "framer-motion": "^12.38.0",
+    "motion": "^15.0.2",
     "jsdom": "^29.1.1",
     "lucide-react": "^0.462.0",
     "react": "^19.2.3",

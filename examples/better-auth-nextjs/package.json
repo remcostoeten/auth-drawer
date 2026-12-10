@@ -20,7 +20,7 @@
     "@remcostoeten/auth-drawer": "workspace:*",
     "better-auth": "^1.6.11",
     "drizzle-orm": "^0.44.7",
-    "framer-motion": "^12.38.0",
+    "motion": "^15.0.2",
     "lucide-react": "^0.462.0",
     "next": "16.2.6",
     "postgres": "^3.4.7",

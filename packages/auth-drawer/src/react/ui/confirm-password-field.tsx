@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "../lib/utils";
 import type { ResolvedAuthFieldCopy, ResolvedAuthPasswordToggleCopy } from "@remcostoeten/auth-drawer/core";

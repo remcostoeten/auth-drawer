@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { MailCheck } from "lucide-react";
 import type { ResolvedAuthMagicLinkCopy } from "@remcostoeten/auth-drawer/core";
 import { formatCopy } from "@remcostoeten/auth-drawer/core";

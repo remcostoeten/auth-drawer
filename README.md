@@ -85,7 +85,7 @@ needs.
 
 ```bash
 # React
-npm install react react-dom framer-motion lucide-react
+npm install react react-dom motion lucide-react
 
 # SolidJS
 npm install solid-js
@@ -232,7 +232,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <AuthShell>{children}</AuthShell>
-        <div id="auth-drawer-portal" />
       </body>
     </html>
   );
@@ -259,9 +258,8 @@ Runnable reference: [`examples/better-auth-nextjs`](./examples/better-auth-nextj
 Step-by-step guide: [live docs → Better Auth](https://auth-drawer.remcostoeten.nl/docs#sdk-better-auth).
 
 > [!TIP]
-> Add `<div id="auth-drawer-portal" />` near your app root. The drawer can render
-> without it, but the portal keeps the overlay above page content and makes
-> scroll locking predictable.
+> The drawer creates `#auth-drawer-portal` at the end of `<body>` when the page has
+> none. Render it yourself only when it has to sit somewhere specific.
 
 ## Alternative setup (Passport + separate API)
 

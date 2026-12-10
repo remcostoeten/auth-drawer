@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { animate, useMotionValue, type PanInfo } from "framer-motion";
+import { animate, useMotionValue, type PanInfo } from "motion/react";
 import { UPWARD_LIMIT } from "@remcostoeten/auth-drawer/core";
 import type { MotionSettings } from "../types";
 

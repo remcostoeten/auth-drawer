@@ -5,6 +5,10 @@ import {
 } from "@remcostoeten/auth-drawer/core/adapters/next-auth";
 import type { AuthAdapter } from "../types";
 
+export {
+  NEXT_AUTH_ERROR_MAP,
+  mapNextAuthError,
+} from "@remcostoeten/auth-drawer/core/adapters/next-auth";
 export type { NextAuthAdapterOptions };
 
 export function createNextAuthAdapter(options: NextAuthAdapterOptions): AuthAdapter {

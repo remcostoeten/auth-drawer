@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { KeyRound } from "lucide-react";
 import { AuthButton, type ButtonFeedback } from "./auth-button";
 

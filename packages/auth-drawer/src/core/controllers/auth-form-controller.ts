@@ -1,7 +1,9 @@
 import {
   EMPTY_AUTH_ERRORS,
   hasAuthErrors,
+  localizeAuthError,
   mergeAuthErrors,
+  type AuthErrorCode,
   type AuthErrorState,
   type AuthUiError,
 } from "../auth-errors";
@@ -99,10 +101,8 @@ export type AuthFormController = Controller<AuthFormState> & {
   updateInputs: (inputs: Partial<AuthFormControllerOptions>) => void;
 };
 
-const PASSWORD_RESET_NOTICE = "Your password has been reset successfully. Please sign in.";
-const NAME_REQUIRED_MESSAGE = "Enter your name.";
-
-function errorForSubmit(error: AuthUiError): AuthErrorState {
+function errorForSubmit(raw: AuthUiError, copy: Record<AuthErrorCode, string>): AuthErrorState {
+  const error = localizeAuthError(raw, copy);
   if (error.target === "email") return { fields: { email: error } };
   if (error.target === "password") return { fields: { password: error } };
   if (error.target === "confirmPassword") {
@@ -417,7 +417,7 @@ export function createAuthFormController<Node = unknown>(
             fallbackTarget: "oauth",
           });
         notifyAdapterError(error, "oauth");
-        commit({ errors: errorForSubmit(error) });
+        commit({ errors: errorForSubmit(error, inputs.config.ui.copy.errors) });
         return;
       }
 
@@ -431,7 +431,7 @@ export function createAuthFormController<Node = unknown>(
         ? adapter.normalizeError(error)
         : config.normalizeError(error, { provider, fallbackTarget: "oauth" });
       notifyAdapterError(normalized, "oauth");
-      commit({ errors: errorForSubmit(normalized) });
+      commit({ errors: errorForSubmit(normalized, inputs.config.ui.copy.errors) });
     } finally {
       commit({ loadingAction: null });
     }
@@ -458,7 +458,7 @@ export function createAuthFormController<Node = unknown>(
             fallbackTarget: "form",
           });
         notifyAdapterError(error, "passkey");
-        commit({ errors: errorForSubmit(error) });
+        commit({ errors: errorForSubmit(error, inputs.config.ui.copy.errors) });
         return;
       }
 
@@ -472,7 +472,7 @@ export function createAuthFormController<Node = unknown>(
         ? adapter.normalizeError(error)
         : config.normalizeError(error, { fallbackTarget: "form" });
       notifyAdapterError(normalized, "passkey");
-      commit({ errors: errorForSubmit(normalized) });
+      commit({ errors: errorForSubmit(normalized, inputs.config.ui.copy.errors) });
     } finally {
       commit({ loadingAction: null });
     }
@@ -495,7 +495,7 @@ export function createAuthFormController<Node = unknown>(
             fallbackTarget: "form",
           });
         notifyAdapterError(error, "signIn");
-        commit({ errors: errorForSubmit(error) });
+        commit({ errors: errorForSubmit(error, inputs.config.ui.copy.errors) });
         return;
       }
 
@@ -510,7 +510,7 @@ export function createAuthFormController<Node = unknown>(
         ? adapter.normalizeError(error)
         : config.normalizeError(error, { fallbackTarget: "form" });
       notifyAdapterError(normalized, "signIn");
-      commit({ errors: errorForSubmit(normalized) });
+      commit({ errors: errorForSubmit(normalized, inputs.config.ui.copy.errors) });
     } finally {
       commit({ loadingAction: null });
     }
@@ -533,11 +533,21 @@ export function createAuthFormController<Node = unknown>(
               fallbackTarget: "form",
             });
           notifyAdapterError(error, "signIn");
-          commit({ errors: mergeAuthErrors(validation, errorForSubmit(error)) });
+          commit({
+            errors: mergeAuthErrors(
+              validation,
+              errorForSubmit(error, inputs.config.ui.copy.errors),
+            ),
+          });
           return;
         }
 
-        commit({ mode: "login", password: "", confirm: "", notice: PASSWORD_RESET_NOTICE });
+        commit({
+          mode: "login",
+          password: "",
+          confirm: "",
+          notice: inputs.config.ui.copy.forgotPassword.resetNotice,
+        });
         return;
       }
 
@@ -555,7 +565,9 @@ export function createAuthFormController<Node = unknown>(
             fallbackTarget: "form",
           });
         notifyAdapterError(error, action);
-        commit({ errors: mergeAuthErrors(validation, errorForSubmit(error)) });
+        commit({
+          errors: mergeAuthErrors(validation, errorForSubmit(error, inputs.config.ui.copy.errors)),
+        });
         return;
       }
 
@@ -569,7 +581,12 @@ export function createAuthFormController<Node = unknown>(
         ? adapter.normalizeError(error)
         : config.normalizeError(error, { fallbackTarget: "form" });
       notifyAdapterError(backendError, mode === "register" ? "signUp" : "signIn");
-      commit({ errors: mergeAuthErrors(validation, errorForSubmit(backendError)) });
+      commit({
+        errors: mergeAuthErrors(
+          validation,
+          errorForSubmit(backendError, inputs.config.ui.copy.errors),
+        ),
+      });
     } finally {
       commit({ loadingAction: null });
     }
@@ -586,7 +603,8 @@ export function createAuthFormController<Node = unknown>(
       },
       config.ui.copy,
     );
-    const nameError = state.requiresName && !fields.name.trim() ? NAME_REQUIRED_MESSAGE : "";
+    const nameError =
+      state.requiresName && !fields.name.trim() ? config.ui.copy.validation.nameRequired : "";
 
     if (hasAuthErrors(validation) || nameError) {
       commit({ nameError, errors: validation });
@@ -628,7 +646,7 @@ export function createAuthFormController<Node = unknown>(
             fallbackTarget: "form",
           });
         notifyAdapterError(error, "signIn");
-        commit({ errors: errorForSubmit(error) });
+        commit({ errors: errorForSubmit(error, inputs.config.ui.copy.errors) });
         return;
       }
 
@@ -639,7 +657,7 @@ export function createAuthFormController<Node = unknown>(
         ? adapter.normalizeError(error)
         : config.normalizeError(error, { fallbackTarget: "form" });
       notifyAdapterError(normalized, "signIn");
-      commit({ errors: errorForSubmit(normalized) });
+      commit({ errors: errorForSubmit(normalized, inputs.config.ui.copy.errors) });
     } finally {
       commit({ loadingAction: null });
     }

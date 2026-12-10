@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@remcostoeten/auth-drawer": "^0.6.0",
-    "framer-motion": "^12.0.0",
+    "motion": "^15.0.2",
     "lucide-react": "^0.400.0",
     "next": "^15.0.0",
     "react": "^19.0.0",

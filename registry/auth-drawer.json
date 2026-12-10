@@ -7,7 +7,7 @@
       "name": "auth-drawer",
       "type": "registry:component",
       "dependencies": [
-        "framer-motion",
+        "motion",
         "lucide-react",
         "clsx",
         "tailwind-merge"

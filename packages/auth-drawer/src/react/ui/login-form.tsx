@@ -1,5 +1,5 @@
 import { memo, useId, useState, type FormEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import {
   EASE_OUT,
   MAX_STAGGER,
@@ -304,12 +304,12 @@ function Form({
                   >
                     <div className="relative">
                       <label htmlFor={`${titleId}-name`} className="sr-only">
-                        Name
+                        {config.ui.copy.fields.name.label}
                       </label>
                       <input
                         id={`${titleId}-name`}
                         type="text"
-                        placeholder="Name"
+                        placeholder={config.ui.copy.fields.name.placeholder}
                         value={name}
                         onChange={(event) => controller.setName(event.target.value)}
                         required

@@ -3,8 +3,8 @@ import type { AuthErrorCode, AuthErrorTarget, AuthUiError } from "./auth-errors"
 
 /**
  * @name createAdapterError
- * @description Builds an `AuthUiError` for adapter failures. Falls back to the per-code default message
- * when the raw error carries none, so adapter-returned errors stay distinguishable in the UI.
+ * @description Builds an `AuthUiError` for adapter failures with the default message for the code.
+ * The raw error is kept on `cause`; its own message is not shown, so `copy.errors` decides the text.
  *
  * @example
  * createAdapterError("invalid_credentials", "form", response);
@@ -12,10 +12,9 @@ import type { AuthErrorCode, AuthErrorTarget, AuthUiError } from "./auth-errors"
 export function createAdapterError(
   code: AuthErrorCode,
   target: AuthErrorTarget,
-  rawError?: any,
+  rawError?: unknown,
 ): AuthUiError {
   return createAuthError(code, target, {
-    message: rawError?.message,
     cause: rawError,
     retryable: code === "network_error" || code === "server_error" || code === "rate_limited",
   });

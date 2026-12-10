@@ -1,5 +1,10 @@
 import type { AuthAdapter, AuthSessionState, OAuthProvider } from "../types";
-import { createAdapterError } from "../errors";
+import {
+  createErrorMapper,
+  type ErrorMap,
+  type ErrorMapper,
+  type ErrorMapping,
+} from "../error-map";
 import { STATIC_SESSION } from "../session";
 
 type ClerkClient = {
@@ -27,25 +32,83 @@ export interface ClerkAdapterOptions<TClient = unknown> {
   callbackURL?: string;
   providers?: OAuthProvider[];
   requireName?: boolean;
+  /** Extra or replacement error mappings, keyed by backend error code. */
+  errorMap?: ErrorMap;
 }
 
-function mapClerkError(error: unknown) {
-  const clerkError = (error as { errors?: Array<{ code?: string; message?: string }> })?.errors?.[0];
-  const code = String(clerkError?.code ?? (error as { code?: string })?.code ?? "").toLowerCase();
-  if (code.includes("password") && code.includes("incorrect")) {
-    return createAdapterError("invalid_credentials", "form", error);
+/**
+ * @name CLERK_ERROR_MAP
+ * @description Clerk API error codes mapped to drawer errors.
+ *
+ * @example
+ * const { code, target } = CLERK_ERROR_MAP.form_password_pwned;
+ */
+export const CLERK_ERROR_MAP = {
+  form_password_incorrect: { code: "invalid_credentials", target: "form" },
+  form_identifier_not_found: { code: "user_not_found", target: "email" },
+  form_identifier_exists: { code: "email_taken", target: "email" },
+  form_password_pwned: { code: "password_compromised", target: "password" },
+  form_password_length_too_short: { code: "weak_password", target: "password" },
+  form_password_length_too_long: { code: "weak_password", target: "password" },
+  form_password_size_in_bytes_exceeded: { code: "weak_password", target: "password" },
+  form_password_not_strong_enough: { code: "weak_password", target: "password" },
+  form_password_validation_failed: { code: "weak_password", target: "password" },
+  form_param_format_invalid: { code: "invalid_email", target: "email" },
+  form_email_address_blocked: { code: "invalid_email", target: "email" },
+  form_param_missing: { code: "required", target: "form" },
+  form_param_nil: { code: "required", target: "form" },
+  form_code_incorrect: { code: "invalid_code", target: "form" },
+  verification_failed: { code: "invalid_code", target: "form" },
+  verification_expired: { code: "expired", target: "form" },
+  session_token_expired: { code: "expired", target: "form" },
+  user_locked: { code: "account_disabled", target: "form" },
+  user_banned: { code: "account_disabled", target: "form" },
+  not_allowed_access: { code: "access_denied", target: "form" },
+  sign_up_restricted: { code: "signup_disabled", target: "form" },
+  sign_up_mode_restricted: { code: "signup_disabled", target: "form" },
+  strategy_for_user_invalid: { code: "account_exists_with_other_method", target: "form" },
+  external_account_exists: { code: "account_exists_with_other_method", target: "oauth" },
+  identification_belongs_to_different_user: {
+    code: "account_exists_with_other_method",
+    target: "oauth",
+  },
+  oauth_access_denied: { code: "oauth_cancelled", target: "oauth" },
+  external_account_not_found: { code: "user_not_found", target: "oauth" },
+  captcha_invalid: { code: "captcha_failed", target: "form" },
+  captcha_missing_token: { code: "captcha_failed", target: "form" },
+  too_many_requests: { code: "rate_limited", target: "form" },
+  rate_limit_exceeded: { code: "rate_limited", target: "form" },
+  internal_clerk_error: { code: "server_error", target: "form" },
+} as const satisfies Record<string, ErrorMapping>;
+
+function readClerkCode(error: unknown) {
+  if (error === null || typeof error !== "object") return undefined;
+  if ("errors" in error && Array.isArray(error.errors)) {
+    const first: unknown = error.errors[0];
+    if (
+      first !== null &&
+      typeof first === "object" &&
+      "code" in first &&
+      typeof first.code === "string"
+    ) {
+      return first.code.toLowerCase();
+    }
   }
-  if (code.includes("identifier") && code.includes("not_found")) {
-    return createAdapterError("user_not_found", "email", error);
-  }
-  if (code.includes("already") || code.includes("exists")) {
-    return createAdapterError("email_taken", "email", error);
-  }
-  if (code.includes("password")) return createAdapterError("weak_password", "password", error);
-  if (code.includes("email")) return createAdapterError("invalid_email", "email", error);
-  if (code.includes("rate")) return createAdapterError("rate_limited", "form", error);
-  return createAdapterError("unknown", "form", clerkError ?? error);
+  if ("code" in error && typeof error.code === "string") return error.code.toLowerCase();
+  return undefined;
 }
+
+/**
+ * @name mapClerkError
+ * @description Converts a Clerk error (`{ errors: [{ code }] }`) into an `AuthUiError`.
+ *
+ * @example
+ * mapClerkError({ errors: [{ code: "form_password_pwned" }] }).code;
+ */
+export const mapClerkError: ErrorMapper = createErrorMapper({
+  defaults: CLERK_ERROR_MAP,
+  readCode: readClerkCode,
+});
 
 /**
  * @name mapClerkUser
@@ -78,6 +141,7 @@ export function mapClerkUser(user: any): AuthSessionState | null {
  * const adapter = createClerkAdapter({ client: clerk, providers: ["google"] });
  */
 export function createClerkAdapter(options: ClerkAdapterOptions): AuthAdapter {
+  const mapError = (error: unknown) => mapClerkError(error, options.errorMap);
   const { client, callbackURL = "/", providers = ["github", "google"] } = options;
   const clerk = client as ClerkClient;
 
@@ -93,7 +157,7 @@ export function createClerkAdapter(options: ClerkAdapterOptions): AuthAdapter {
         });
         return { success: true, data };
       } catch (error) {
-        return { success: false, error: mapClerkError(error) };
+        return { success: false, error: mapError(error) };
       }
     },
     async signUp(input) {
@@ -105,7 +169,7 @@ export function createClerkAdapter(options: ClerkAdapterOptions): AuthAdapter {
         });
         return { success: true, data };
       } catch (error) {
-        return { success: false, error: mapClerkError(error) };
+        return { success: false, error: mapError(error) };
       }
     },
     async signOut() {
@@ -121,10 +185,10 @@ export function createClerkAdapter(options: ClerkAdapterOptions): AuthAdapter {
         });
         return new Promise(() => undefined);
       } catch (error) {
-        return { success: false, error: mapClerkError(error) };
+        return { success: false, error: mapError(error) };
       }
     },
     session: STATIC_SESSION,
-    normalizeError: mapClerkError,
+    normalizeError: mapError,
   };
 }

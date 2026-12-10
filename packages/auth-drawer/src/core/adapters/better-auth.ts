@@ -5,8 +5,24 @@ import type {
   OAuthProvider,
   AuthSessionState,
 } from "../types";
-import { createAdapterError } from "../errors";
 import { STATIC_SESSION, createSessionStore } from "../session";
+import { mapBetterAuthError, type BetterAuthErrorMap } from "./better-auth-errors";
+import type { BetterAuthServerActions } from "./better-auth-server";
+
+export {
+  BETTER_AUTH_ERROR_MAP,
+  mapBetterAuthError,
+  resolveBetterAuthError,
+  toSerializableAuthError,
+} from "./better-auth-errors";
+export type { BetterAuthErrorMap, BetterAuthErrorMapping } from "./better-auth-errors";
+export { createBetterAuthServerActions } from "./better-auth-server";
+export type {
+  BetterAuthServerActions,
+  BetterAuthServerActionsOptions,
+  ServerActionResult,
+  ServerOAuthResult,
+} from "./better-auth-server";
 
 type BetterAuthClient = {
   options?: { socialProviders?: OAuthProvider[] };
@@ -56,6 +72,7 @@ type BetterAuthClient = {
   };
   getSession?: () => Promise<{ data?: any; error?: unknown }>;
   useSession?: () => { data?: any; isPending?: boolean; error?: unknown };
+  $store?: { notify?: (signal: string) => void };
 };
 
 /**
@@ -74,48 +91,15 @@ export interface BetterAuthAdapterOptions<TClient extends BetterAuthClient = Bet
   passwordResetRedirectTo?: string;
   /** Plugins installed on the client. Defaults to none. */
   features?: BetterAuthFeature[];
+  /** Extra or replacement error mappings, keyed by Better Auth error code. */
+  errorMap?: BetterAuthErrorMap;
 }
 
-function readCode(error: unknown) {
-  if (!error || typeof error !== "object") return "";
-  const record = error as { code?: unknown; status?: unknown; message?: unknown };
-  return String(record.code ?? record.message ?? "").toUpperCase();
-}
-
-function mapBetterAuthError(error: unknown) {
-  const code = readCode(error);
-  const status =
-    typeof (error as { status?: unknown })?.status === "number"
-      ? (error as { status: number }).status
-      : undefined;
-
-  if (code.includes("INVALID_EMAIL_OR_PASSWORD")) {
-    return createAdapterError("invalid_credentials", "form", error);
-  }
-  if (code.includes("USER_ALREADY_EXISTS") || code.includes("SOCIAL_ACCOUNT_ALREADY_LINKED")) {
-    return createAdapterError("email_taken", "email", error);
-  }
-  if (code.includes("INVALID_EMAIL")) return createAdapterError("invalid_email", "email", error);
-  if (code.includes("INVALID_PASSWORD"))
-    return createAdapterError("weak_password", "password", error);
-  if (code.includes("EMAIL_NOT_VERIFIED")) {
-    return createAdapterError("email_not_verified", "form", error);
-  }
-  if (code.includes("USER_NOT_FOUND")) return createAdapterError("user_not_found", "email", error);
-  if (code.includes("TOO_MANY_REQUESTS") || status === 429) {
-    return createAdapterError("rate_limited", "form", error);
-  }
-  if (status && status >= 500) return createAdapterError("server_error", "form", error);
-  if (code.includes("NETWORK") || code.includes("FETCH")) {
-    return createAdapterError("network_error", "form", error);
-  }
-
-  return createAdapterError("unknown", "form", error);
-}
-
-function result(data: unknown, error: unknown): AuthResult {
-  if (error) return { success: false, error: mapBetterAuthError(error) };
-  return { success: true, data };
+function resultWith(errorMap: BetterAuthErrorMap | undefined) {
+  return function result(data: unknown, error: unknown): AuthResult {
+    if (error) return { success: false, error: mapBetterAuthError(error, errorMap) };
+    return { success: true, data };
+  };
 }
 
 /** Better Auth names the X provider `twitter`. */
@@ -183,6 +167,7 @@ export function createBetterAuthAdapter(options: BetterAuthAdapterOptions): Auth
     (Array.isArray(clientProviders) ? clientProviders : DEFAULT_OAUTH_PROVIDERS);
 
   const { source, refresh } = createBetterAuthSession(client);
+  const result = resultWith(options.errorMap);
 
   function refreshAfter(response: { data?: unknown; error?: unknown } | undefined) {
     if (!response?.error) refresh();
@@ -233,7 +218,7 @@ export function createBetterAuthAdapter(options: BetterAuthAdapterOptions): Auth
       return result(response?.data, response?.error);
     },
     session: source,
-    normalizeError: mapBetterAuthError,
+    normalizeError: (error) => mapBetterAuthError(error, options.errorMap),
   };
 
   const features: NonNullable<AuthAdapter["features"]> = {};
@@ -286,4 +271,70 @@ export function createBetterAuthAdapter(options: BetterAuthAdapterOptions): Auth
   if (Object.keys(features).length > 0) adapter.features = features;
 
   return adapter;
+}
+
+export type BetterAuthServerActionsAdapterOptions = {
+  client: BetterAuthClient;
+  actions: BetterAuthServerActions;
+  providers?: OAuthProvider[];
+  requireName?: boolean;
+};
+
+/**
+ * @name notifyBetterAuthSession
+ * @description Tells the Better Auth client to re-read the session, so `useSession` picks up a
+ * session that a server action created or ended.
+ *
+ * @example
+ * await signInAction(input);
+ * notifyBetterAuthSession(authClient);
+ */
+export function notifyBetterAuthSession(client: BetterAuthClient) {
+  // Better Auth has no public refetch outside the hook; its own sign-in calls fire this signal.
+  client.$store?.notify?.("$sessionSignal");
+}
+
+/**
+ * @name createBetterAuthServerActionsAdapter
+ * @description Builds an adapter whose sign in, sign up, sign out and OAuth calls go through server
+ * actions made with `createBetterAuthServerActions`. The session is read from the Better Auth client
+ * and refreshed after every successful change.
+ *
+ * @example
+ * const adapter = createBetterAuthServerActionsAdapter({
+ *   client: authClient,
+ *   actions: { signIn: signInAction, signUp: signUpAction, signOut: signOutAction, signInWithOAuth: oauthAction },
+ *   providers: ["google"],
+ * });
+ */
+export function createBetterAuthServerActionsAdapter(
+  options: BetterAuthServerActionsAdapterOptions,
+): AuthAdapter {
+  const { client, actions } = options;
+  const { source, refresh } = createBetterAuthSession(client);
+
+  function refreshAfter(response: AuthResult) {
+    if (response.success) {
+      refresh();
+      notifyBetterAuthSession(client);
+    }
+    return response;
+  }
+
+  return {
+    id: "better-auth-server-actions",
+    providers: options.providers ?? [],
+    requiresName: options.requireName ?? true,
+    signIn: async (input) => refreshAfter(await actions.signIn(input)),
+    signUp: async (input) => refreshAfter(await actions.signUp(input)),
+    signOut: async () => refreshAfter(await actions.signOut()),
+    async signInWithOAuth(provider) {
+      const response = await actions.signInWithOAuth(provider);
+      if (response.success && typeof window !== "undefined")
+        window.location.assign(response.data.url);
+      return response;
+    },
+    session: source,
+    normalizeError: (error) => mapBetterAuthError(error),
+  };
 }

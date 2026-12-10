@@ -1,12 +1,4 @@
-import {
-  Index,
-  Show,
-  createEffect,
-  createUniqueId,
-  on,
-  onCleanup,
-  onMount,
-} from "solid-js";
+import { Index, Show, createEffect, createUniqueId, on, onCleanup, onMount } from "solid-js";
 import {
   MAX_STAGGER,
   createAuthFormController,
@@ -104,6 +96,8 @@ function SubtitleWords(props: { text: string }) {
 function NameField(props: {
   id: string;
   errorId: string;
+  label: string;
+  placeholder: string;
   value: string;
   error: string;
   onChange: (value: string) => void;
@@ -112,12 +106,12 @@ function NameField(props: {
     <>
       <div class="relative">
         <label for={props.id} class="sr-only">
-          Name
+          {props.label}
         </label>
         <input
           id={props.id}
           type="text"
-          placeholder="Name"
+          placeholder={props.placeholder}
           value={props.value}
           onInput={(event) => props.onChange(event.currentTarget.value)}
           required
@@ -161,7 +155,11 @@ export function LoginForm(props: Props) {
   const copy = () => props.config.ui.copy;
   const auth = () => props.config.ui.auth;
   const formCopy = () =>
-    state().isResetPassword ? copy().resetPassword : state().isRegister ? copy().register : copy().login;
+    state().isResetPassword
+      ? copy().resetPassword
+      : state().isRegister
+        ? copy().register
+        : copy().login;
   const separated = () =>
     (state().oauthProviders.length > 0 || state().passkeyAvailable) &&
     !state().isResetPassword &&
@@ -277,6 +275,8 @@ export function LoginForm(props: Props) {
               <NameField
                 id={`${props.titleId}-name`}
                 errorId={nameErrorId}
+                label={copy().fields.name.label}
+                placeholder={copy().fields.name.placeholder}
                 value={state().name}
                 error={state().nameError}
                 onChange={controller.setName}
@@ -302,7 +302,9 @@ export function LoginForm(props: Props) {
                 value={state().password}
                 onChange={controller.setPassword}
                 autoComplete={
-                  state().isRegister || state().isResetPassword ? "new-password" : "current-password"
+                  state().isRegister || state().isResetPassword
+                    ? "new-password"
+                    : "current-password"
                 }
                 copy={copy().fields.password}
                 passwordToggle={copy().passwordToggle}
@@ -336,7 +338,9 @@ export function LoginForm(props: Props) {
             />
             <ValidationMessage
               id={state().errors.fields.confirmPassword ? confirmErrorId : confirmLiveId}
-              error={state().errors.fields.confirmPassword?.message ?? state().confirmFeedback?.message}
+              error={
+                state().errors.fields.confirmPassword?.message ?? state().confirmFeedback?.message
+              }
               tone={
                 state().errors.fields.confirmPassword?.message
                   ? "error"
@@ -408,14 +412,14 @@ export function LoginForm(props: Props) {
               class="auth-rise mt-3 cursor-pointer self-center rounded-sm px-1 text-sm text-overlay-muted underline underline-offset-4 transition-colors hover:text-overlay-text focus-visible:outline-hidden focus-visible:text-overlay-focus"
               style={{ "--auth-i": 0 }}
             >
-              {state().isMagicLink ? copy().magicLink.switchToPassword : copy().magicLink.switchToLink}
+              {state().isMagicLink
+                ? copy().magicLink.switchToPassword
+                : copy().magicLink.switchToLink}
             </button>
           </Show>
 
           <Show when={(auth().allowRegister || state().isResetPassword) && !state().isMagicLink}>
-            <p
-              class="mt-4 flex w-full flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-sm text-overlay-muted"
-            >
+            <p class="mt-4 flex w-full flex-wrap items-baseline justify-center gap-x-2 gap-y-1 text-center text-sm text-overlay-muted">
               <span>{formCopy().switchPrompt}</span>
               <button
                 type="button"

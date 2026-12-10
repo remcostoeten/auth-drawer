@@ -1,4 +1,4 @@
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import type { AuthFooterSegment } from "@remcostoeten/auth-drawer/core";
 
 const FADE_VIEW = {

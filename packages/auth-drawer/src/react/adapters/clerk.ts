@@ -5,6 +5,7 @@ import {
 } from "@remcostoeten/auth-drawer/core/adapters/clerk";
 import type { AuthAdapter } from "../types";
 
+export { CLERK_ERROR_MAP, mapClerkError } from "@remcostoeten/auth-drawer/core/adapters/clerk";
 export type { ClerkAdapterOptions };
 
 type ClerkUserHook = {

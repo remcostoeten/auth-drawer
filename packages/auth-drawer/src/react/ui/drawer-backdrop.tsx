@@ -1,5 +1,5 @@
 import { memo, useMemo } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { DUR_EXIT, EASE_EXIT, EASE_OUT } from "@remcostoeten/auth-drawer/core";
 import type { MotionSettings } from "../types";
 

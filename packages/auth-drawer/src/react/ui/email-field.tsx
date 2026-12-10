@@ -1,5 +1,5 @@
 import { useCallback, useState, type ChangeEvent, type KeyboardEvent } from "react";
-import { motion } from "framer-motion";
+import { motion } from "motion/react";
 import { cn } from "../lib/utils";
 import type { ResolvedAuthFieldCopy } from "@remcostoeten/auth-drawer/core";
 import { DOMAINS as DEFAULT_DOMAINS, suggestEmailCompletion } from "@remcostoeten/auth-drawer/core";

@@ -120,6 +120,23 @@ describe("AuthDrawer provider open state", () => {
     document.body.removeChild(container);
   });
 
+  it("creates the portal when the page has none and removes it on unmount", () => {
+    act(() => {
+      root.render(<AuthDrawer adapter={createAdapter()} hideTrigger open onOpenChange={() => undefined} />);
+    });
+
+    const portal = document.getElementById("auth-drawer-portal");
+    expect(portal?.parentElement).toBe(document.body);
+    expect(portal?.querySelector('[role="dialog"]')).toBeTruthy();
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    act(() => {
+      root.render(<></>);
+    });
+
+    expect(document.getElementById("auth-drawer-portal")).toBeNull();
+  });
+
   it("uses AuthProvider drawer state when open props are omitted", () => {
     const adapter = createAdapter();
 

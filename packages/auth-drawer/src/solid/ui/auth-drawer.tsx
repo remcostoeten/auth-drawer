@@ -1,5 +1,4 @@
 import {
-  DEV,
   Show,
   createComputed,
   createEffect,
@@ -13,7 +12,7 @@ import {
 } from "solid-js";
 import { Portal } from "solid-js/web";
 import {
-  PORTAL_ID,
+  acquirePortal,
   createDrawerController,
   createPushSession,
   registerOverlay,
@@ -46,13 +45,6 @@ export type AuthDrawerProps = {
 };
 
 const EXIT_MS = 320;
-let warnedAboutMissingPortal = false;
-
-function warnAboutMissingPortal() {
-  if (!DEV || warnedAboutMissingPortal) return;
-  warnedAboutMissingPortal = true;
-  console.error(`Missing #${PORTAL_ID}; AuthDrawer will render inline.`);
-}
 
 function providerSnapshot(auth: AuthContextValue) {
   return createMemo<SessionSnapshot>(() => ({
@@ -130,10 +122,10 @@ export function AuthDrawer(props: AuthDrawerProps) {
   let trigger: HTMLButtonElement | undefined;
 
   onMount(() => {
-    const element = document.getElementById(PORTAL_ID);
-    if (!element) warnAboutMissingPortal();
+    const { element, release } = acquirePortal();
     setPortal(element);
     setReady(true);
+    onCleanup(release);
   });
 
   createEffect(() => {

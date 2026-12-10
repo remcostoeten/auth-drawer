@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence } from "motion/react";
 import { UserRound } from "lucide-react";
 import {
   DRAWER_BG,
@@ -9,7 +9,7 @@ import {
   EASE_DRAWER,
   EASE_EXIT,
   EASE_OUT,
-  PORTAL_ID,
+  acquirePortal,
   createDrawerController,
   createPushSession,
   registerOverlay,
@@ -266,13 +266,12 @@ function AuthDrawerContent({
   }, [open]);
 
   useEffect(() => {
-    const element = document.getElementById(PORTAL_ID);
-
-    if (!element && import.meta.env.DEV) {
-      console.error(`Missing #${PORTAL_ID}; AuthDrawer will render inline.`);
-    }
-
+    const { element, release } = acquirePortal();
     setPortal(element);
+    return () => {
+      setPortal(null);
+      release();
+    };
   }, []);
 
   const rootClass = cn(

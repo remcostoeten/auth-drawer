@@ -1,5 +1,7 @@
 export {
   DEFAULT_COPY,
+  NL_COPY,
+  NL_SUCCESS_MESSAGES,
   DEFAULT_LEGAL_FOOTER_SEGMENTS,
   formatCopy,
   resolveCopyGroup,

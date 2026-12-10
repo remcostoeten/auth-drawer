@@ -1,11 +1,14 @@
 export { DEFAULT_CONFIG } from "./config";
 export { createAdapter } from "./create-adapter";
 export { createAdapterError } from "./errors";
+export { createErrorMapper, readHttpStatus, resolveErrorMapping } from "./error-map";
+export type { ErrorMap, ErrorMapper, ErrorMapping } from "./error-map";
 export {
   EMPTY_AUTH_ERRORS,
   createAuthError,
   hasAuthErrors,
   mergeAuthErrors,
+  localizeAuthError,
   normalizeAuthError,
 } from "./auth-errors";
 export type {
@@ -26,6 +29,7 @@ export {
 } from "./oauth-providers";
 export type { OAuthProviderMeta } from "./oauth-providers";
 export { DEFAULT_COPY, DEFAULT_LEGAL_FOOTER_SEGMENTS, formatCopy, resolveCopyGroup } from "./copy";
+export { NL_COPY, NL_SUCCESS_MESSAGES } from "./locales/nl";
 export type {
   AuthCloseCopy,
   AuthCopyConfig,
@@ -71,6 +75,7 @@ export {
 export type { LastUsedMethod } from "./last-used";
 export { createAuthTriggerStore } from "./triggers/create-auth-trigger-store";
 export { registerOverlay } from "./lib/overlay-registry";
+export { acquirePortal } from "./lib/portal";
 export { getPasswordMatchFeedback, validateCredentials } from "./validation";
 export type { CredentialInput, PasswordMatchFeedback } from "./validation";
 export {

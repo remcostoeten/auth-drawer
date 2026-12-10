@@ -14,6 +14,14 @@ export type AuthErrorCode =
   | "provider_unavailable"
   | "oauth_cancelled"
   | "popup_blocked"
+  | "invalid_code"
+  | "expired"
+  | "account_disabled"
+  | "access_denied"
+  | "signup_disabled"
+  | "account_exists_with_other_method"
+  | "captcha_failed"
+  | "password_compromised"
   | "rate_limited"
   | "network_error"
   | "server_error"
@@ -61,6 +69,14 @@ const AUTH_ERROR_COPY: Record<AuthErrorCode, string> = {
   provider_unavailable: "This sign-in provider is unavailable.",
   oauth_cancelled: "Sign-in was cancelled.",
   popup_blocked: "Allow popups and try again.",
+  invalid_code: "This code or link is not valid.",
+  expired: "This code or link has expired. Request a new one.",
+  account_disabled: "This account is disabled.",
+  access_denied: "You do not have access. Ask the owner of this site.",
+  signup_disabled: "Creating an account is not possible right now.",
+  account_exists_with_other_method: "This email already uses another sign-in method.",
+  captcha_failed: "The verification failed. Try again.",
+  password_compromised: "This password appeared in a data breach. Choose another one.",
   rate_limited: "Too many attempts. Wait a moment and try again.",
   network_error: "Could not connect. Check your connection and try again.",
   server_error: "The auth service is unavailable. Try again shortly.",
@@ -200,9 +216,25 @@ function targetForCode(code: AuthErrorCode, provider?: OAuthProvider) {
     return "email";
   }
 
-  if (code === "weak_password") return "password";
+  if (code === "weak_password" || code === "password_compromised") return "password";
 
   return "form";
+}
+
+/**
+ * @name localizeAuthError
+ * @description Swaps a missing or built-in English message for the configured copy of its code.
+ * A message an adapter wrote itself is kept.
+ *
+ * @example
+ * localizeAuthError(createAuthError("invalid_credentials", "form"), NL_COPY.errors).message;
+ */
+export function localizeAuthError(
+  error: AuthUiError,
+  copy: Record<AuthErrorCode, string>,
+): AuthUiError {
+  if (error.message && error.message !== AUTH_ERROR_COPY[error.code]) return error;
+  return { ...error, message: copy[error.code] ?? error.message };
 }
 
 /**
@@ -230,7 +262,6 @@ export function normalizeAuthError(
 
   return createAuthError(code, target, {
     provider: context.provider,
-    message: code === "unknown" && message ? message : undefined,
     retryable: code === "network_error" || code === "server_error" || code === "rate_limited",
     cause: error,
   });
